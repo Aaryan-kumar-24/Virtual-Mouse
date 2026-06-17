@@ -4,11 +4,10 @@ import HandTrackingModule as htm
 import time
 from pynput.mouse import Controller, Button
 
-# Camera Resolution
-wCam, hCam = 640, 480
+mouse = Controller()
 
-# Smaller frame reduction = faster movement
-frameR = 40
+wCam, hCam = 640, 480
+frameR = 20
 
 cap = cv2.VideoCapture(0)
 
@@ -17,9 +16,10 @@ cap.set(4, hCam)
 
 detector = htm.handDetector(maxHands=1)
 
-mouse = Controller()
+screen_w = 1728
+screen_h = 1117
 
-pTime = 0
+last_click = 0
 
 while True:
 
@@ -30,95 +30,46 @@ while True:
 
     img = cv2.flip(img, 1)
 
-    img = detector.findHands(img)
+    detector.findHands(img)
 
     lmList, bbox = detector.findPosition(img)
 
-    if len(lmList) != 0:
+    if len(lmList) == 0:
+        continue
 
-        x1, y1 = lmList[8][1:]
-        x2, y2 = lmList[12][1:]
+    x1, y1 = lmList[8][1:]
+    x2, y2 = lmList[12][1:]
 
-        fingers = detector.fingersUp()
+    fingers = detector.fingersUp()
 
-        cv2.rectangle(
-            img,
-            (frameR, frameR),
-            (wCam - frameR, hCam - frameR),
-            (255, 0, 255),
-            2
+    # Move Cursor
+    if fingers[1] == 1 and fingers[2] == 0:
+
+        x = np.interp(
+            x1,
+            (frameR, wCam - frameR),
+            (0, screen_w)
         )
 
-        # Move Mouse
-        if fingers[1] == 1 and fingers[2] == 0:
+        y = np.interp(
+            y1,
+            (frameR, hCam - frameR),
+            (0, screen_h)
+        )
 
-            screen_w = 1728  # Change if needed
-            screen_h = 1117  # Change if needed
+        mouse.position = (int(x), int(y))
 
-            x3 = np.interp(
-                x1,
-                (frameR, wCam - frameR),
-                (0, screen_w)
-            )
+    # Click
+    if fingers[1] == 1 and fingers[2] == 1:
 
-            y3 = np.interp(
-                y1,
-                (frameR, hCam - frameR),
-                (0, screen_h)
-            )
+        length = detector.findDistance(8, 12)
 
-            mouse.position = (int(x3), int(y3))
+        if length < 35:
 
-            cv2.circle(
-                img,
-                (x1, y1),
-                15,
-                (255, 0, 255),
-                cv2.FILLED
-            )
+            current_time = time.time()
 
-        # Click
-        if fingers[1] == 1 and fingers[2] == 1:
-
-            length, img, lineInfo = detector.findDistance(
-                8,
-                12,
-                img
-            )
-
-            if length < 35:
-
-                cv2.circle(
-                    img,
-                    (lineInfo[4], lineInfo[5]),
-                    15,
-                    (0, 255, 0),
-                    cv2.FILLED
-                )
+            if current_time - last_click > 0.3:
 
                 mouse.click(Button.left, 1)
 
-                time.sleep(0.15)
-
-    cTime = time.time()
-
-    fps = 1 / (cTime - pTime)
-    pTime = cTime
-
-    cv2.putText(
-        img,
-        f"FPS: {int(fps)}",
-        (20, 50),
-        cv2.FONT_HERSHEY_PLAIN,
-        3,
-        (255, 0, 0),
-        3
-    )
-
-    cv2.imshow("Virtual Mouse", img)
-
-    if cv2.waitKey(1) & 0xFF == 27:
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+                last_click = current_time
