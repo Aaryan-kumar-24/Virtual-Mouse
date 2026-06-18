@@ -28,6 +28,7 @@ detector = htm.handDetector(
 )
 
 last_click = 0
+prev_scroll_y = None
 
 while True:
 
@@ -43,17 +44,18 @@ while True:
     lmList, bbox = detector.findPosition(img)
 
     if len(lmList) == 0:
+        prev_scroll_y = None
         continue
 
     x1, y1 = lmList[8][1:]
 
     fingers = detector.fingersUp()
 
-    # -----------------------
+    # ==========================
     # MOVE CURSOR
-    # Index Finger Up
-    # -----------------------
-    if fingers[1] == 1 and fingers[2] == 0:
+    # INDEX ONLY
+    # ==========================
+    if fingers == [0, 1, 0, 0, 0]:
 
         x = np.interp(
             x1,
@@ -72,10 +74,38 @@ while True:
             int(y)
         )
 
-    # -----------------------
-    # OPEN PALM = CLICK
+        prev_scroll_y = None
+
+    # ==========================
+    # SCROLL MODE
+    # INDEX + MIDDLE
+    # ==========================
+    elif fingers == [0, 1, 1, 0, 0]:
+
+        if prev_scroll_y is None:
+            prev_scroll_y = y1
+
+        delta = prev_scroll_y - y1
+
+        # Slow Scroll Up
+        if delta > 40:
+            pyautogui.scroll(3)
+            prev_scroll_y = y1
+            time.sleep(0.03)
+
+        # Slow Scroll Down
+        elif delta < -40:
+            pyautogui.scroll(-3)
+            prev_scroll_y = y1
+            time.sleep(0.03)
+
+    else:
+        prev_scroll_y = None
+
+    # ==========================
+    # OPEN PALM CLICK
     # 4 OR MORE FINGERS OPEN
-    # -----------------------
+    # ==========================
     current_time = time.time()
 
     if sum(fingers) >= 4:
@@ -83,7 +113,5 @@ while True:
         if current_time - last_click > 0.8:
 
             mouse.click(Button.left, 1)
-
-            
 
             last_click = current_time

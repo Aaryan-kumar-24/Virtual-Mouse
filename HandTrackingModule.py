@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 import math
 
+
 class handDetector:
 
     def __init__(
@@ -25,7 +26,10 @@ class handDetector:
 
     def findHands(self, img):
 
-        imgRGB = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        imgRGB = cv2.cvtColor(
+            img,
+            cv2.COLOR_BGR2RGB
+        )
 
         self.results = self.hands.process(imgRGB)
 
@@ -53,7 +57,9 @@ class handDetector:
                 xList.append(cx)
                 yList.append(cy)
 
-                self.lmList.append([id, cx, cy])
+                self.lmList.append(
+                    [id, cx, cy]
+                )
 
             bbox = (
                 min(xList),
@@ -72,17 +78,30 @@ class handDetector:
         fingers = []
 
         # Thumb
-        if abs(self.lmList[4][1] - self.lmList[2][1]) > 30:
+        if abs(
+            self.lmList[4][1] -
+            self.lmList[2][1]
+        ) > 30:
+
             fingers.append(1)
+
         else:
+
             fingers.append(0)
 
         # Index, Middle, Ring, Pinky
         for id in range(1, 5):
 
-            if self.lmList[self.tipIds[id]][2] < self.lmList[self.tipIds[id] - 2][2]:
+            if self.lmList[
+                self.tipIds[id]
+            ][2] < self.lmList[
+                self.tipIds[id] - 2
+            ][2]:
+
                 fingers.append(1)
+
             else:
+
                 fingers.append(0)
 
         return fingers
@@ -92,4 +111,7 @@ class handDetector:
         x1, y1 = self.lmList[p1][1:]
         x2, y2 = self.lmList[p2][1:]
 
-        return math.hypot(x2 - x1, y2 - y1)
+        return math.hypot(
+            x2 - x1,
+            y2 - y1
+        )
