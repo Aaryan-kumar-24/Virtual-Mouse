@@ -4,12 +4,11 @@ import HandTrackingModule as htm
 import time
 from pynput.mouse import Controller, Button
 import pyautogui
-
 mouse = Controller()
 
 # Screen Resolution
-screen_w = pyautogui.size().width
-screen_h = pyautogui.size().height + 120
+screen_w = pyautogui.size().width 
+screen_h = pyautogui.size().height + 80
 
 # Camera Settings
 wCam, hCam = 640, 480
@@ -89,13 +88,13 @@ while True:
 
         # Slow Scroll Up
         if delta > 40:
-            pyautogui.scroll(3)
+            pyautogui.scroll(5)
             prev_scroll_y = y1
             time.sleep(0.03)
 
         # Slow Scroll Down
         elif delta < -40:
-            pyautogui.scroll(-3)
+            pyautogui.scroll(-6)
             prev_scroll_y = y1
             time.sleep(0.03)
 
